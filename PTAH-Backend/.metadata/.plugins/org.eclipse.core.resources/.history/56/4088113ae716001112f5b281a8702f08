@@ -1,0 +1,5 @@
+package com.ptah.ptah.DAO.AutorizacionBackend.PerfilUsuarioBackendRequest;
+
+public class PerfilUsuarioDTORequest {
+
+}

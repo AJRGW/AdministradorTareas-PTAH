@@ -1,0 +1,1 @@
+INSERT INTO `ptah`.`perfil_usuario` (`ID_PERFIL_USUARIO`, `NOMBRE`,`APELLIDO1`,`APELLIDO2`, `DNI`,`CIUDAD_RESIDENCIA`, `DOMICILIO`,`PUESTO_TRABAJO`,`MODALIDAD_TRABAJO`, `FOTO`,`USUARIO`) VALUES ('1', null,null,null, null,null, null,null,null, null,'1');

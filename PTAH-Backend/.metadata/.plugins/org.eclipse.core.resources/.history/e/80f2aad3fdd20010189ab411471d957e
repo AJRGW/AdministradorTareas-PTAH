@@ -1,0 +1,315 @@
+package com.ptah.ptah.Controller;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.crypto.SecretKey;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ptah.ptah.ComprobarLoginBackend.ComprobarLoginBackend;
+import com.ptah.ptah.DAO.GenericResponse;
+import com.ptah.ptah.DAO.LoginRequest;
+import com.ptah.ptah.DAO.LoginResponse;
+import com.ptah.ptah.DAO.PerfilUsuarioDAO;
+import com.ptah.ptah.DAO.UsuarioDAO;
+import com.ptah.ptah.DAO.clasesBusquedaAvanzada.BusquedaAvanzadaUsuariosDAO;
+import com.ptah.ptah.DAO.clasesPDFRequest.BusquedaAvanzadaUsuarioPDFRequest;
+import com.ptah.ptah.DAO.clasesPaginacion.UsuarioPaginacionDAO;
+import com.ptah.ptah.DAO.clasesPaginacion.UsuariosCargaMenosPesadaPaginacionDAO;
+import com.ptah.ptah.DAO.clasesPaginacion.paginacionRequest.PaginacionListaAmigosRequest;
+import com.ptah.ptah.DAO.clasesPaginacion.paginacionRequest.PaginacionUsuariosRequest;
+import com.ptah.ptah.DTO.RolDTO;
+import com.ptah.ptah.DTO.UserDTO;
+import com.ptah.ptah.DTO.Filtros.UserFiltrosDTO;
+import com.ptah.ptah.Excel.BusquedaAvanzadaUsuariosExcel;
+import com.ptah.ptah.Model.RolModel;
+import com.ptah.ptah.Model.UserModel;
+import com.ptah.ptah.PDFs.BusquedaAvanzadaUsuariosPDF;
+import com.ptah.ptah.Service.UserService;
+import com.ptah.ptah.cryptoUtil.CryptoUtil;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+@RestController
+@RequestMapping("/ptah/usuario")
+public class UserController {
+	
+	@Autowired
+	UserService userService;
+	
+	@Autowired
+	BusquedaAvanzadaUsuariosPDF busquedaAvanzadaUsuariosPDF;
+	
+	@Autowired
+	BusquedaAvanzadaUsuariosExcel busquedaAvanzadaUsuariosExcel;
+	
+	@Autowired
+	ComprobarLoginBackend comprobarLoginBackend;
+	
+	@PostMapping("/insertarUsuario")
+    public ResponseEntity<GenericResponse> insertarUsuario(@RequestBody UsuarioDAO usuarioDAO) throws Exception {
+		GenericResponse genericResponse = this.userService.insertarUsuario(usuarioDAO);
+		
+		/**
+		 if(genericResponse.getMessage().contains("ERROR")) {
+		 
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(genericResponse);        	
+        }else {
+            return ResponseEntity.ok(genericResponse);
+        }
+        */
+		return ResponseEntity.ok(genericResponse);
+    }
+	
+	@GetMapping("/obtenerUsuarioPorNickname")
+    public ResponseEntity<UserDTO> getUserByNickname(@RequestParam String nickname) {
+		//System.out.println(nickname);
+        try{
+        	UserModel userModel = this.userService.getUserModelByNickname(nickname);
+        	if(userModel == null) {
+        		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(null);  
+        	}
+        	CryptoUtil crypto = new CryptoUtil();
+        	SecretKey secretKey = crypto.generateKey(crypto.getPassword());
+        	String passwordDecrypt = crypto.decrypt(userModel.getPassword(),secretKey);
+        	userModel.setPassword(passwordDecrypt);
+        	UserDTO userDTO = this.convertUserModelToDTO(userModel);
+        	return ResponseEntity.ok(userDTO);
+        }catch(Exception e) {
+    		System.err.println("ERROR on RolController:obtainAll(): \n ");
+    		e.printStackTrace();
+    		return null;
+    	}
+    }
+	
+	@PostMapping("/modificarUsuario")
+    public ResponseEntity<GenericResponse> modificarUsuario(@RequestBody UserModel usuarioModel) throws Exception {
+		GenericResponse genericResponse = this.userService.modificarUsuario(usuarioModel);
+		
+		/**
+		 if(genericResponse.getMessage().contains("ERROR")) {
+		 
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(genericResponse);        	
+        }else {
+            return ResponseEntity.ok(genericResponse);
+        }
+        */
+		return ResponseEntity.ok(genericResponse);
+    }
+	
+	@GetMapping("/allUsers")
+	public ResponseEntity<List<UserDTO>> allUsers(){
+		List<UserModel> users = this.userService.getAllUsers();
+		return ResponseEntity.ok(this.convertListUserModelToDTO(users));
+	}
+	
+	@PostMapping("/eliminarUsuario")
+    public ResponseEntity<GenericResponse> eliminarUsuario(@RequestBody UserModel usuarioModel) throws Exception {
+		GenericResponse genericResponse = this.userService.eliminarUsuario(usuarioModel);
+		
+		/**
+		 if(genericResponse.getMessage().contains("ERROR")) {
+		 
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(genericResponse);        	
+        }else {
+            return ResponseEntity.ok(genericResponse);
+        }
+        */
+		return ResponseEntity.ok(genericResponse);
+    }
+	
+	@PostMapping("/paginacionUsuarios")
+	public UsuarioPaginacionDAO paginacionUsuarios(@RequestBody PaginacionUsuariosRequest paginacionUsuariosRequest) {
+		
+		int page = paginacionUsuariosRequest.getPage();
+		int size = paginacionUsuariosRequest.getSize();
+		BusquedaAvanzadaUsuariosDAO busquedaAvanzadaUsuarios = paginacionUsuariosRequest.getBusquedaAvanzadaUsuarios();
+		
+		String nombre = busquedaAvanzadaUsuarios.getNombre();
+		String apellidos = busquedaAvanzadaUsuarios.getApellidos();
+		String nickname = busquedaAvanzadaUsuarios.getNickname();
+		String email = busquedaAvanzadaUsuarios.getEmail();
+		String idRol = busquedaAvanzadaUsuarios.getIdRol();
+		
+		if(nombre.equals("") && apellidos.equals("") && nickname.equals("") && email.equals("") && idRol.equals("")) {
+			List<UserModel> users = this.userService.getAllUsers();
+			List<UserDTO> usersDTO = this.convertListUserModelToDTO(users);
+			int start = page * size;
+	        int end = Math.min(start + size, usersDTO.size());
+	        if(usersDTO.size() <= size) {
+	            return new UsuarioPaginacionDAO(usersDTO, usersDTO.size());		
+			}else {
+	            List<UserDTO> contenido = usersDTO.subList(start, end);
+		        return new UsuarioPaginacionDAO(contenido, usersDTO.size());		
+		    }
+	    }else {
+			List<UserModel> users = this.userService.getFilterUsers(nombre, apellidos, nickname, email, idRol);
+			List<UserDTO> usersDTO = this.convertListUserModelToDTO(users);
+			int start = page * size;
+	        int end = Math.min(start + size, usersDTO.size());
+	        if(usersDTO.size() <= size) {
+	            return new UsuarioPaginacionDAO(usersDTO, usersDTO.size());		
+			}else {
+	            List<UserDTO> contenido = usersDTO.subList(start, end);
+		        return new UsuarioPaginacionDAO(contenido, usersDTO.size());		
+		    }
+		}
+	}
+	
+	@PostMapping("/exportTablaPDF")
+	public ResponseEntity<String> exportPDFTablaUsuariosBusquedaAvanzada(@RequestBody BusquedaAvanzadaUsuarioPDFRequest busquedaAvanzadaUsuarioPDFRequest, HttpServletResponse response) throws Exception {
+		
+		
+		boolean loginCorrecto = this.comprobarLoginBackend.comprobarLoginBackend(busquedaAvanzadaUsuarioPDFRequest.getAutorizacionBackend());
+		if(loginCorrecto) {
+			byte[] pdfBytes = this.busquedaAvanzadaUsuariosPDF.busquedaAvanzadaUsuariosPDF(busquedaAvanzadaUsuarioPDFRequest);
+	
+		    // Configurar la respuesta HTTP
+		    response.setContentType("application/pdf");
+		    response.setHeader("Content-Disposition", "attachment; filename=\"usuarios.pdf\"");
+		    response.setContentLength(pdfBytes.length);
+	
+		    // Escribir los bytes en la salida
+		    response.getOutputStream().write(pdfBytes);
+		    response.getOutputStream().flush();
+		    return ResponseEntity.ok("OK");
+		}else {
+			return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("ERROR");
+		}
+	}
+	
+	@PostMapping("/exportTablaExcel")
+	public Integer exportExcelTablaUsuariosBusquedaAvanzada(@RequestBody BusquedaAvanzadaUsuarioPDFRequest busquedaAvanzadaUsuarioPDFRequest, HttpServletResponse response) throws Exception {
+		
+		boolean loginCorrecto = this.comprobarLoginBackend.comprobarLoginBackend(busquedaAvanzadaUsuarioPDFRequest.getAutorizacionBackend());
+		if(loginCorrecto) {
+			byte[] excelBytes = this.busquedaAvanzadaUsuariosExcel.busquedaAvanzadaExcel(busquedaAvanzadaUsuarioPDFRequest);
+			
+			response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+		    response.setHeader("Content-Disposition", "attachment; filename=\"usuarios.xlsx\"");
+		    response.setContentLength(excelBytes.length);
+	
+		    response.getOutputStream().write(excelBytes);
+		    response.getOutputStream().flush();
+		    return 1;
+		}else {
+			return null;
+		}
+	}
+	
+	@PostMapping("/paginacionUsuariosExplorer")
+	public UsuariosCargaMenosPesadaPaginacionDAO paginacionUsuariosExplorer(@RequestBody PaginacionListaAmigosRequest paginacionListaAmigosRequest) throws Exception {
+		
+		boolean loginCorrecto = this.comprobarLoginBackend.comprobarLoginBackend(paginacionListaAmigosRequest.getAutorizacionBackend());
+		if(loginCorrecto) {
+			int page = paginacionListaAmigosRequest.getPage();
+			int size = paginacionListaAmigosRequest.getSize();
+			String nickname = paginacionListaAmigosRequest.getNickname();
+			
+			if(nickname.equals("")) {
+				List<UserFiltrosDTO> users = this.userService.getAllUsersCargaMenosPesada();
+				int start = page * size;
+		        int end = Math.min(start + size, users.size());
+		        if(users.size() <= size) {
+		            return new UsuariosCargaMenosPesadaPaginacionDAO(users, users.size());		
+				}else {
+		            List<UserFiltrosDTO> contenido = users.subList(start, end);
+			        return new UsuariosCargaMenosPesadaPaginacionDAO(contenido, users.size());		
+			    }
+		    }else {
+				List<UserFiltrosDTO> users = this.userService.busquedaLikeUsersByNicknameCargaMenosPesada(nickname);
+				int start = page * size;
+		        int end = Math.min(start + size, users.size());
+		        if(users.size() <= size) {
+		            return new UsuariosCargaMenosPesadaPaginacionDAO(users, users.size());		
+				}else {
+		            List<UserFiltrosDTO> contenido = users.subList(start, end);
+			        return new UsuariosCargaMenosPesadaPaginacionDAO(contenido, users.size());		
+			    }
+			}	
+		}else {
+			System.out.println("Intengo de usar el backend sin credenciales correctas.");
+			return null;
+		}
+	}
+	
+	@GetMapping("/obtenerUsuarioFiltrosByNickname")
+    public ResponseEntity<UserFiltrosDTO> obtenerUserCargaMenosPesada(@RequestParam String nickname) {
+		//System.out.println(nickname);
+        try{
+        	List<UserFiltrosDTO> perfilUsuarioModel = this.userService.getUsersByNicknameCargaMenosPesada(nickname);
+        	if(perfilUsuarioModel == null) {
+        		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(null);  
+        	}
+        	
+        	//PerfilUsuarioDTO perfilUserDTO = this.convertPerfilUsuarioModelToDTO(perfilUsuarioModel);
+        	return ResponseEntity.ok(perfilUsuarioModel.get(0));
+        }catch(Exception e) {
+    		System.err.println("ERROR on UserController:obtenerUserCargaMenosPesada(String nickname): \n ");
+    		e.printStackTrace();
+    		return null;
+    	}
+    }
+	
+	//////////////////////////////////////////////////////////////////////////////////
+	//METHODS TO CONVERT MODEL ON DTO ON DAO
+	private List<UserDTO> convertListUserModelToDTO(List<UserModel> listUserModel){
+	   	List<UserDTO> listUserDTO = new ArrayList<UserDTO>();
+	   	for(int i = 0; i < listUserModel.size(); i++) {
+	   		UserModel useri = listUserModel.get(i);
+	   		UserDTO userDTOi = new UserDTO();
+	   		userDTOi.setId_user(useri.getId_user());
+	   		userDTOi.setNombre(useri.getNombre());
+	   		userDTOi.setApellidos(useri.getApellidos());
+	   		userDTOi.setEmail(useri.getEmail());
+	   		userDTOi.setPassword(useri.getPassword());
+	   		userDTOi.setNickname(useri.getNickname());
+	   		userDTOi.setPerfilUsuarioModel(useri.getPerfilUsuarioModel());
+	   		userDTOi.setRol(useri.getRol());
+	   		userDTOi.setUsuario(useri.getUsuario());
+	   		userDTOi.setAmigo(useri.getAmigo());
+	   		userDTOi.setNotificaUsuario(useri.getNotificaUsuario());
+	   		userDTOi.setNotificadoUsuario(useri.getNotificadoUsuario());
+	   		userDTOi.setMensajesEnviados(useri.getMensajesEnviados());
+	   		userDTOi.setMensajesRecibidos(useri.getMensajesRecibidos());
+	   		listUserDTO.add(userDTOi);
+	   	}
+	   	return listUserDTO;
+	}
+	
+	private UserDTO convertUserModelToDTO(UserModel userModel){
+	   	UserModel useri = userModel;
+	   	UserDTO userDTOi = new UserDTO();
+	   	userDTOi.setId_user(useri.getId_user());
+	   	userDTOi.setNombre(useri.getNombre());
+	   	userDTOi.setApellidos(useri.getApellidos());
+	   	userDTOi.setEmail(useri.getEmail());
+	   	userDTOi.setPassword(useri.getPassword());
+	   	userDTOi.setNickname(useri.getNickname());
+	   	userDTOi.setPerfilUsuarioModel(useri.getPerfilUsuarioModel());
+	   	userDTOi.setRol(useri.getRol());
+	   	userDTOi.setUsuario(useri.getUsuario());
+   		userDTOi.setAmigo(useri.getAmigo());
+   		userDTOi.setNotificaUsuario(useri.getNotificaUsuario());
+   		userDTOi.setNotificadoUsuario(useri.getNotificadoUsuario());
+   		userDTOi.setMensajesEnviados(useri.getMensajesEnviados());
+   		userDTOi.setMensajesRecibidos(useri.getMensajesRecibidos());
+	   	return userDTOi;
+	}
+}

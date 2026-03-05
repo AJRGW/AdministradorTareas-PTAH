@@ -1,0 +1,1 @@
+INSERT INTO `ptah`.`user` (`ID_USER`, `NOMBRE`,`APELLIDOS`,`NICKNAME`, `PASSWORD`,`EMAIL`, `ROL`) VALUES ('1', 'nombreRoot','apellidosRoot','RootPTAH', 'AAAAAAAAAAAAAAAAAAAAAGs35VwQSH3VCaRGRTwIM1w=', 'rootPTAH@correo.com', '1');

@@ -1,0 +1,134 @@
+package com.ptah.ptah.Controller;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import javax.crypto.SecretKey;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ptah.ptah.DAO.GenericResponse;
+import com.ptah.ptah.DAO.PerfilUsuarioDAO;
+import com.ptah.ptah.DTO.PerfilUsuarioDTO;
+import com.ptah.ptah.DTO.UserDTO;
+import com.ptah.ptah.Model.FotoModel;
+import com.ptah.ptah.Model.PerfilUsuarioModel;
+import com.ptah.ptah.Model.UserModel;
+import com.ptah.ptah.Repository.FotoRepository;
+import com.ptah.ptah.Service.PerfilUsuarioService;
+import com.ptah.ptah.cryptoUtil.CryptoUtil;
+
+@RestController
+@RequestMapping("/ptah/perfilUsuario")
+public class PerfilUsuarioController {
+	@Autowired
+	PerfilUsuarioService perfilUsuarioService;
+	
+	@Autowired
+	FotoRepository fotoRepository;
+	
+	@GetMapping("/obtenerPerfilUsuarioByNickname")
+    public ResponseEntity<PerfilUsuarioDAO> obtenerPerfilUsuarioByNickname(@RequestParam String nickname) {
+		//System.out.println(nickname);
+        try{
+        	PerfilUsuarioDAO perfilUsuarioModel = this.perfilUsuarioService.getPerfilUsuarioModelByNickname(nickname);
+        	if(perfilUsuarioModel == null) {
+        		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                        .body(null);  
+        	}
+        	
+        	//PerfilUsuarioDTO perfilUserDTO = this.convertPerfilUsuarioModelToDTO(perfilUsuarioModel);
+        	return ResponseEntity.ok(perfilUsuarioModel);
+        }catch(Exception e) {
+    		System.err.println("ERROR on PerfilUsuarioController:getPerfilUserByNickname(String nickname): \n ");
+    		e.printStackTrace();
+    		return null;
+    	}
+    }
+	
+	@PostMapping("/modificarPerfilUsuario")
+    public ResponseEntity<GenericResponse> modificarUsuario(@RequestBody PerfilUsuarioDAO perfilUsuarioDAO) throws Exception {
+		System.out.println(perfilUsuarioDAO.getFoto());
+		System.out.println(perfilUsuarioDAO.getNombre());
+		System.out.println(perfilUsuarioDAO.getApellido1());
+		System.out.println(perfilUsuarioDAO.getApellido2());
+		
+		
+		GenericResponse genericResponse = this.perfilUsuarioService.modificarPerfilUsuario(perfilUsuarioDAO);
+		
+		/**
+		 if(genericResponse.getMessage().contains("ERROR")) {
+		 
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(genericResponse);        	
+        }else {
+            return ResponseEntity.ok(genericResponse);
+        }
+        */
+		return ResponseEntity.ok(genericResponse);
+    }
+	
+	@GetMapping("/foto/")
+	public ResponseEntity<byte[]> getFoto(@PathVariable Long idFoto) {
+	    Optional<FotoModel> optFoto = fotoRepository.findById(idFoto);
+	    if (!optFoto.isPresent()) {
+	        return ResponseEntity.notFound().build();
+	    }
+	    FotoModel foto = optFoto.get();
+	    String contentType = "image/" + foto.getExtension().toLowerCase(); // ajusta según extensión
+	    return ResponseEntity.ok()
+	            .header("Content-Type", contentType)
+	            .body(foto.getFoto());
+	}
+	
+	//////////////////////////////////////////////////////////////////////////////////
+	//METHODS TO CONVERT MODEL ON DTO ON DAO
+	private List<PerfilUsuarioDTO> convertListPerfilUsuarioModelToDTO(List<PerfilUsuarioModel> listPerfilUsuarioModel){
+		List<PerfilUsuarioDTO> listPerfilUserDTO = new ArrayList<PerfilUsuarioDTO>();
+		for(int i = 0; i < listPerfilUsuarioModel.size(); i++) {
+			PerfilUsuarioModel perfilUseri = listPerfilUsuarioModel.get(i);
+			PerfilUsuarioDTO perfilUserDTOi = new PerfilUsuarioDTO();
+			perfilUserDTOi.setIdPerfilUsuario(perfilUseri.getIdPerfilUsuario());
+			perfilUserDTOi.setNombre(perfilUseri.getNombre());
+			perfilUserDTOi.setApellido1(perfilUseri.getApellido1());
+			perfilUserDTOi.setApellido2(perfilUseri.getApellido2());
+			perfilUserDTOi.setCiudadResidencia(perfilUseri.getCiudadResidencia());
+			perfilUserDTOi.setDni(perfilUseri.getDni());
+			perfilUserDTOi.setDomicilio(perfilUseri.getDomicilio());
+			perfilUserDTOi.setFoto(perfilUseri.getFoto());
+			perfilUserDTOi.setModalidadTrabajo(perfilUseri.getModalidadTrabajo());
+			perfilUserDTOi.setPuestoTrabajo(perfilUseri.getPuestoTrabajo());
+			perfilUserDTOi.setUsuario(perfilUseri.getUsuario());
+			listPerfilUserDTO.add(perfilUserDTOi);
+		}
+		return listPerfilUserDTO;
+	}
+	
+	private PerfilUsuarioDTO convertPerfilUsuarioModelToDTO(PerfilUsuarioModel perfilUsuarioModel){
+		PerfilUsuarioModel perfilUseri = perfilUsuarioModel;
+		PerfilUsuarioDTO perfilUserDTOi = new PerfilUsuarioDTO();
+		perfilUserDTOi.setIdPerfilUsuario(perfilUseri.getIdPerfilUsuario());
+		perfilUserDTOi.setNombre(perfilUseri.getNombre());
+		perfilUserDTOi.setApellido1(perfilUseri.getApellido1());
+		perfilUserDTOi.setApellido2(perfilUseri.getApellido2());
+		perfilUserDTOi.setCiudadResidencia(perfilUseri.getCiudadResidencia());
+		perfilUserDTOi.setDni(perfilUseri.getDni());
+		perfilUserDTOi.setDomicilio(perfilUseri.getDomicilio());
+		perfilUserDTOi.setFoto(perfilUseri.getFoto());
+		perfilUserDTOi.setModalidadTrabajo(perfilUseri.getModalidadTrabajo());
+		perfilUserDTOi.setPuestoTrabajo(perfilUseri.getPuestoTrabajo());
+		perfilUserDTOi.setUsuario(perfilUseri.getUsuario());
+		
+		return perfilUserDTOi;
+	}
+}

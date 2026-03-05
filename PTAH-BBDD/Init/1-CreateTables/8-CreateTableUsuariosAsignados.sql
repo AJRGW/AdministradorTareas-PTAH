@@ -1,0 +1,7 @@
+CREATE TABLE `ptah`.`proyecto_usuarios_asignados` (
+  `ID_PROYECTO_USUARIOS_ASIGNADOS` BIGINT NOT NULL AUTO_INCREMENT,
+  `PROYECTO` BIGINT NOT NULL,
+  `USUARIO` BIGINT NOT NULL,
+  PRIMARY KEY (`ID_PROYECTO_USUARIOS_ASIGNADOS`),
+  CONSTRAINT `fk_proyecto_usuarios_asignado_proyecto` FOREIGN KEY (`PROYECTO`) REFERENCES `ptah`.`proyecto` (`ID_PROYECTO`),
+  CONSTRAINT `fk_usuario_asignado_proyecto` FOREIGN KEY (`USUARIO`) REFERENCES `ptah`.`user` (`ID_USER`));

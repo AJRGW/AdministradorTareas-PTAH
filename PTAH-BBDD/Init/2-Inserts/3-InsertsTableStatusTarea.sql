@@ -1,0 +1,4 @@
+INSERT INTO `ptah`.`status_tarea` (`ID_STATUS_TAREA`, `NOMBRE`, `DESCRIPCION`) VALUES ('1', 'NoAsignada', 'Una tarea no ha sido todavia asignada');
+INSERT INTO `ptah`.`status_tarea` (`ID_STATUS_TAREA`, `NOMBRE`, `DESCRIPCION`) VALUES ('2', 'Asignada', 'Una tarea ha sido asignada por ambas partes, cliente y trabajadores');
+INSERT INTO `ptah`.`status_tarea` (`ID_STATUS_TAREA`, `NOMBRE`, `DESCRIPCION`) VALUES ('3', 'Resuelta', 'Una tarea ha sido resuelta satisfactoriamente.');
+INSERT INTO `ptah`.`status_tarea` (`ID_STATUS_TAREA`, `NOMBRE`, `DESCRIPCION`) VALUES ('4', 'Rechazada', 'Una tarea no ha cumplido los requisitos para considerarse resuelta.');
